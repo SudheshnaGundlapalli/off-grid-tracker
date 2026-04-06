@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Off-Grid Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700,900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+  <style>
+    :root{
+      --bg:#0a0f0d;
+      --panel:#101715;
+      --panel-2:#151f1b;
+      --border:rgba(172,255,191,.16);
+      --text:#eef8f0;
+      --muted:#a4b3a8;
+      --primary:#57ff66;
+      --cyan:#2bd9ff;
+      --warn:#ffd14b;
+      --danger:#ff7d7d;
+      --purple:#a855f7;
+      --radius-xl:26px;
+      --radius-lg:20px;
+      --radius-md:16px;
+      --shadow:0 24px 60px rgba(0,0,0,.42);
+      --grid:rgba(255,255,255,.055);
+    }
+    *{box-sizing:border-box} 
+    html,body{margin:0;padding:0;min-height:100%;font-family:'Satoshi',system-ui,sans-serif;background:radial-gradient(circle at top, rgba(87,255,102,.1), transparent 26%),var(--bg);color:var(--text)}
+    body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:38px 38px;opacity:.55;pointer-events:none}
+    button,input{font:inherit} button{cursor:pointer}
+    .app{position:relative;z-index:1;min-height:100vh;padding:24px}
+    .container{max-width:1180px;margin:0 auto}
+    .glass{background:linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,.02));border:1px solid var(--border);border-radius:var(--radius-xl);box-shadow:var(--shadow);backdrop-filter:blur(10px)}
+    .hidden{display:none !important}
+    
+    /* HERO / LANDING */
+    .hero{padding:40px 26px;text-align:center}
+    .logoBox{width:86px;height:86px;margin:0 auto 16px;border-radius:24px;display:grid;place-items:center;background:rgba(87,255,102,.08);border:1px solid rgba(87,255,102,.4);box-shadow:0 0 36px rgba(87,255,102,.16)}
+    .logoBox svg{width:42px;height:42px;color:var(--primary)}
+    h1{margin:0;font-size:clamp(2.4rem,5vw,4.4rem);line-height:1.05;letter-spacing:.05em;color:var(--primary);text-shadow:0 0 18px rgba(87,255,102,.18)}
+    .sub{margin-top:10px;color:#eef8f0;font-size:1.05rem}
+    .roleGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;max-width:760px;margin:34px auto 0}
+    .roleCard{padding:28px;border-radius:24px;border:1px solid var(--border);background:rgba(255,255,255,.025);transition:.2s ease;cursor:pointer}
+    .roleCard:hover{transform:translateY(-4px);border-color:rgba(87,255,102,.36);background:rgba(255,255,255,.045)}
+    .roleIcon{width:68px;height:68px;border-radius:20px;display:grid;place-items:center;margin:0 auto;background:rgba(87,255,102,.08);border:1px solid rgba(87,255,102,.28)}
+    .roleIcon svg{width:32px;height:32px}
+    .roleIcon.user{background:rgba(43,217,255,.08);border-color:rgba(43,217,255,.28)}
+    .roleCard h3{margin:14px 0 8px;font-size:1.9rem;font-weight:900}
+    .roleCard p{margin:0;color:var(--text);opacity:.9;font-size:1.15rem}
+    
+    /* AUTHENTICATION */
+    .authWrap{max-width:650px;margin:0 auto}
+    .authCard{padding:26px 24px;margin-top:20px}
+    .back{display:inline-flex;gap:8px;align-items:center;color:var(--text);text-decoration:none;margin-bottom:6px;font-weight:600}
+    .authHead{display:flex;align-items:center;gap:14px;margin:6px 0 22px}
+    .authHead .mini{width:62px;height:62px;margin:0}
+    .authTitle{font-size:2.1rem;font-weight:900;letter-spacing:.04em}
+    .field{margin-bottom:16px}
+    .field label{display:block;margin-bottom:8px;font-weight:800;color:var(--text);font-size:1.05rem}
+    .inputRow{position:relative}
+    .input{width:100%;padding:16px 18px;border-radius:16px;border:1px solid rgba(255,255,255,.06);background:rgba(129,142,157,.26);color:var(--text);outline:none;font-size:1rem}
+    .input::placeholder{color:#d9e3dbb0}
+    .input:focus{border-color:rgba(87,255,102,.54);box-shadow:0 0 0 4px rgba(87,255,102,.12)}
+    .eye{position:absolute;right:14px;top:50%;transform:translateY(-50%);background:none;border:none;color:#dce8de;opacity:.9;font-size:1.2rem}
+    .btn{width:100%;padding:15px 18px;border-radius:16px;border:1px solid transparent;font-weight:800;font-size:1.02rem;letter-spacing:.03em;transition:.2s ease}
+    .btn:hover{transform:translateY(-1px)}
+    .btnPrimary{background:linear-gradient(90deg,var(--primary),#37ff75);color:#103715;box-shadow:0 0 24px rgba(87,255,102,.2)}
+    .btnGhost{background:transparent;color:var(--text);border-color:var(--border)}
+    .linkline{margin-top:16px;text-align:center;color:var(--text);font-weight:700}
+    .linkline a{color:var(--primary);text-decoration:none}
+    .consent{margin:18px 0;padding:18px;border-radius:18px;background:rgba(87,255,102,.08);border:1px solid rgba(87,255,102,.24);color:#e4ffe8;font-weight:600}
+    .otpRow{display:flex;gap:10px}
+    .otpRow .btn{width:auto;min-width:128px}
+    .notice{margin-bottom:14px;padding:13px 14px;border-radius:14px;font-weight:700}
+    .ok{background:rgba(87,255,102,.08);border:1px solid rgba(87,255,102,.24);color:#dffff1}
+    .err{background:rgba(255,125,125,.08);border:1px solid rgba(255,125,125,.18);color:#ffdcdc}
+    
+    /* TOPBAR */
+    .topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}
+    .brand{display:flex;align-items:center;gap:10px;font-weight:900;letter-spacing:.04em}
+    .badge{display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;border:1px solid rgba(87,255,102,.25);background:rgba(87,255,102,.14);color:var(--primary);font-size:.8rem}
+    .topbarButtons{display:flex;gap:8px}
+    .logout{width:auto;padding:8px 14px;font-size:.9rem}
+    
+    /* DASHBOARD & MAPS */
+    .dashboardGrid{display:grid;grid-template-columns:1.12fr .88fr;gap:18px}
+    .panel{padding:20px}
+    .panelTitle{display:flex;align-items:center;gap:10px;font-size:1.25rem;font-weight:900;margin-bottom:14px}
+    .statusRow{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+    .statusLabel{font-size:.88rem;color:var(--muted);font-weight:800;letter-spacing:.08em}
+    .statusValue{font-size:1.5rem;font-weight:900}
+    .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:18px}
+    .kpi{padding:16px;border-radius:18px;background:rgba(255,255,255,.03);border:1px solid var(--border)}
+    .kpi span{display:block;color:var(--muted);font-size:.88rem;font-weight:700}
+    .kpi b{display:block;margin-top:6px;font-size:1.35rem}
+    #userMap,#adminMap{height:365px;border-radius:18px;border:1px solid var(--border);overflow:hidden}
+    .history{display:grid;gap:10px;max-height:370px;overflow:auto}
+    .item{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:14px 16px;border-radius:16px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.05)}
+    .item b{font-size:1rem}
+    .item small{display:block;color:var(--muted);margin-top:3px}
+    .track-btn{width:80px;padding:6px 10px;font-size:.85rem}
+    
+    /* CONSENT */
+    .consentScreen{max-width:700px;margin:0 auto}
+    .consentInner{padding:32px 28px;text-align:center;margin-top:44px}
+    .warningIcon{width:88px;height:88px;margin:0 auto 12px;border-radius:24px;display:grid;place-items:center;background:rgba(255,209,75,.08);border:1px solid rgba(255,209,75,.24)}
+    .warningIcon svg{width:42px;height:42px}
+    .consentInner h2{font-size:2.2rem;margin:0 0 12px}
+    .consentInner p{max-width:540px;margin:0 auto 22px;color:#f0f4ef;line-height:1.6}
+    .dualBtns{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+    .adminControls{display:grid;grid-template-columns:1.25fr .75fr;gap:12px}
+    
+    /* MOBILE OPTIMIZATIONS (Up to 900px) */
+    @media (max-width:900px){
+      .roleGrid, .dashboardGrid, .kpis, .dualBtns, .adminControls{
+        grid-template-columns:1fr;
+      }
+      .app{padding:14px}
+      .hero{padding:30px 18px}
+      .roleCard h3{font-size:1.55rem}
+      #userMap, #adminMap{height:300px}
+      .otpRow{flex-direction:column}
+      .otpRow .btn, .logout{width:100%}
+      .track-btn{width:100%;margin-top:4px}
+      .topbarButtons{flex-direction:column;width:100%}
+      .topbar{flex-direction:column;align-items:flex-start}
+      .statusRow{flex-direction:column;gap:12px;align-items:flex-start}
+      .statusRow button {width: 100%}
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="container">
+      <section id="landing" class="glass hero">
+        <div class="logoBox" aria-label="OFF-GRID TRACKER logo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s7-4.6 7-11a7 7 0 1 0-14 0c0 6.4 7 11 7 11Z"/><circle cx="12" cy="10" r="2.8"/></svg>
+        </div>
+        <h1>OFF-GRID TRACKER</h1>
+        <div class="sub">Real-time location tracking system</div>
+        <div class="roleGrid">
+          <div class="roleCard" onclick="openAuth('admin')">
+            <div class="roleIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-3z"/></svg></div>
+            <h3>ADMIN</h3>
+            <p>Track all users</p>
+          </div>
+          <div class="roleCard" onclick="openAuth('user')">
+            <div class="roleIcon user"><svg viewBox="0 0 24 24" fill="none" stroke="#2bd9ff" stroke-width="1.8"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm7 8a7 7 0 0 0-14 0"/></svg></div>
+            <h3>USER</h3>
+            <p>Share location automatically</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="authSection" class="authWrap hidden">
+        <div class="glass authCard">
+          <a href="#" class="back" onclick="backHome(event)">&#8592; Back to role selection</a>
+          <div class="authHead">
+            <div id="authIcon" class="roleIcon mini"></div>
+            <div id="authTitle" class="authTitle">User Login</div>
+          </div>
+          <div id="noticeArea"></div>
+          <div class="field">
+            <label>PHONE NUMBER</label>
+            <input id="phoneInput" class="input" placeholder="+91 9876543210" />
+          </div>
+          <div class="field">
+            <label id="passwordLabel">PASSWORD</label>
+            <div class="inputRow">
+              <input id="passwordInput" type="password" class="input" placeholder="Enter password" />
+              <button class="eye" onclick="togglePassword(event)">👁</button>
+            </div>
+          </div>
+          <div id="otpBlock" class="field hidden">
+            <label>OTP</label>
+            <div class="otpRow">
+              <input id="otpInput" class="input" placeholder="Enter 123456" />
+              <button class="btn btnGhost" onclick="mockOtp()">Send OTP</button>
+            </div>
+          </div>
+          <div id="consentInfo" class="consent hidden">By registering, you consent to your location being tracked by the admin for safety monitoring purposes via GPS, IMU sensors, and LoRa radio.</div>
+          <button id="mainAction" class="btn btnPrimary" onclick="submitAuth()">Login</button>
+          <div class="linkline"><span id="switchText">Don't have an account?</span> <a href="#" onclick="toggleMode(event)" id="switchLink">Register</a></div>
+        </div>
+      </section>
+
+      <section id="consentSection" class="consentScreen hidden">
+        <div class="glass consentInner">
+          <div class="warningIcon"><svg viewBox="0 0 24 24" fill="none" stroke="var(--warn)" stroke-width="2"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/></svg></div>
+          <h2>Tracking Consent</h2>
+          <p>By agreeing, you consent to share your location data with the admin for tracking purposes. Your location (GPS, IMU sensors, or LoRa radio) will be recorded and stored.</p>
+          <div class="dualBtns">
+            <button class="btn btnPrimary" onclick="acceptConsent()">I Agree</button>
+            <button class="btn btnGhost" onclick="backToRoles()">Back to roles</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="userDashboard" class="hidden">
+        <div class="topbar">
+          <div class="brand">OFF-GRID TRACKER <span class="badge">USER</span></div>
+          <div class="topbarButtons">
+            <button class="btn btnGhost logout" onclick="backToRoles()">Back to roles</button>
+            <button class="btn btnGhost logout" onclick="hardLogout()">Full logout</button>
+          </div>
+        </div>
+        <div class="dashboardGrid">
+          <div>
+            <div class="glass panel" style="margin-bottom:18px">
+              <div class="statusRow">
+                <div>
+                  <div class="statusLabel">STATUS</div>
+                  <div id="statusValue" class="statusValue">Idle</div>
+                </div>
+                <button class="btn btnPrimary" onclick="startTracking()" style="white-space:nowrap;">
+                  🔄 Start Auto-Tracking
+                </button>
+              </div>
+            </div>
+            <div class="glass panel">
+              <div class="panelTitle">📍 Live Map</div>
+              <div id="userMap"></div>
+            </div>
+          </div>
+          <div>
+            <div class="kpis">
+              <div class="kpi"><span>Latitude</span><b id="latVal">--</b></div>
+              <div class="kpi"><span>Longitude</span><b id="lngVal">--</b></div>
+              <div class="kpi"><span>Status</span><b id="sourceVal">--</b></div>
+            </div>
+            <div class="glass panel">
+              <div class="panelTitle">🕘 Location History</div>
+              <div id="userHistory" class="history"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="adminDashboard" class="hidden">
+        <div class="topbar">
+          <div class="brand">OFF-GRID TRACKER <span class="badge">ADMIN</span></div>
+          <div class="topbarButtons">
+            <button class="btn btnGhost logout" onclick="backToRoles()">Back to roles</button>
+            <button class="btn btnGhost logout" onclick="hardLogout()">Full logout</button>
+          </div>
+        </div>
+        <div class="glass panel" style="margin-bottom:18px">
+          <div class="panelTitle">⚙ Admin Controls</div>
+          <div class="adminControls">
+            <input id="filterPhone" class="input" placeholder="Filter by phone number" />
+            <button class="btn btnPrimary" onclick="loadAdminView()">Refresh Users</button>
+          </div>
+        </div>
+        <div class="dashboardGrid">
+          <div class="glass panel">
+            <div class="panelTitle">🗺 All Users Map</div>
+            <div id="adminMap"></div>
+          </div>
+          <div class="glass panel">
+            <div class="panelTitle">👥 Tracked Users</div>
+            <div id="adminHistory" class="history"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script>
+    let role = 'user';
+    let mode = 'login';
+    let userMap, adminMap, userMarker;
+    let adminMarkers = [];
+    let lastKnown = { lat: 17.4435, lng: 78.3932 };
+    let isTracking = false;
+    const registeredAccounts = { admin: {}, user: {} };
+    let currentUserPhone = '';
+    const ADMIN_PASSWORD = 'Admin@123';
+
+    // PERSISTED HISTORY
+    let historyStore = [];
+
+    function loadHistoryFromStorage() {
+      try {
+        const raw = localStorage.getItem('offgridHistory');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          historyStore = parsed.map(p => ({
+            ...p,
+            time: p.time ? new Date(p.time) : new Date()
+          }));
+        }
+      } catch (e) {
+        historyStore = [];
+      }
+    }
+
+    function saveHistoryToStorage() {
+      localStorage.setItem('offgridHistory', JSON.stringify(historyStore));
+    }
+
+    loadHistoryFromStorage();
+
+    const qs = id => document.getElementById(id);
+    const show = id => qs(id).classList.remove('hidden');
+    const hide = id => qs(id).classList.add('hidden');
+
+    function setNotice(message, type='ok') {
+      qs('noticeArea').innerHTML = `<div class="notice ${type}">${message}</div>`;
+    }
+
+    function resetUIToRoles() {
+      hide('authSection');
+      hide('consentSection');
+      hide('userDashboard');
+      hide('adminDashboard');
+      show('landing');
+      qs('noticeArea').innerHTML = '';
+      qs('phoneInput').value = '';
+      qs('passwordInput').value = '';
+      const otp = qs('otpInput');
+      if (otp) otp.value = '';
+      role = 'user';
+      mode = 'login';
+      currentUserPhone = '';
+      isTracking = false;
+    }
+
+    function backHome(e){
+      e.preventDefault();
+      resetUIToRoles();
+    }
+
+    function backToRoles(){
+      resetUIToRoles();
+    }
+
+    function hardLogout(){
+      registeredAccounts.admin = {};
+      registeredAccounts.user = {};
+      currentUserPhone = '';
+      resetUIToRoles();
+    }
+
+    function openAuth(selectedRole){
+      role = selectedRole;
+      mode = 'login';
+      hide('landing');
+      show('authSection');
+      renderAuth();
+    }
+
+    function renderAuth(){
+      qs('authIcon').innerHTML = role === 'admin'
+        ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6l7-3z"/></svg>'
+        : '<svg viewBox="0 0 24 24" fill="none" stroke="#2bd9ff" stroke-width="1.8"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm7 8a7 7 0 0 0-14 0"/></svg>';
+      qs('authTitle').textContent = `${role === 'admin' ? 'Admin' : 'User'} ${mode === 'login' ? 'Login' : 'Register'}`;
+      qs('passwordLabel').textContent = 'PASSWORD';
+      qs('mainAction').textContent = mode === 'login' ? 'Login' : 'Register & Agree';
+      qs('switchText').textContent = mode === 'login' ? "Don't have an account?" : 'Have an account?';
+      qs('switchLink').textContent = mode === 'login' ? 'Register' : 'Login';
+      qs('consentInfo').classList.toggle('hidden', !(role === 'user' && mode === 'register'));
+      qs('otpBlock').classList.toggle('hidden', !(role === 'user' && mode === 'register'));
+      qs('noticeArea').innerHTML = '';
+    }
+
+    function toggleMode(e){
+      e.preventDefault();
+      mode = mode === 'login' ? 'register' : 'login';
+      renderAuth();
+    }
+
+    function togglePassword(e){
+      e.preventDefault();
+      const i = qs('passwordInput');
+      i.type = i.type === 'password' ? 'text' : 'password';
+    }
+
+    function mockOtp(){
+      setNotice('Demo OTP sent: 123456', 'ok');
+      qs('otpInput').value = '123456';
+    }
+
+    function submitAuth(){
+      const phone = qs('phoneInput').value.trim();
+      const password = qs('passwordInput').value.trim();
+      const otp = qs('otpInput') ? qs('otpInput').value.trim() : '';
+
+      if(!phone) return setNotice('Please enter a phone number.', 'err');
+      if(!password) return setNotice('Please enter a password.', 'err');
+
+      if(mode === 'register'){
+        if(registeredAccounts[role][phone]) return setNotice('This phone number is already registered.', 'err');
+        if(role === 'admin' && password !== ADMIN_PASSWORD) return setNotice('Invalid admin credentials.', 'err');
+        if(role === 'user' && otp !== '123456') return setNotice('Use OTP 123456 for demo registration.', 'err');
+
+        registeredAccounts[role][phone] = { password, loggedIn: false };
+        currentUserPhone = phone;
+
+        if(role === 'user'){
+          hide('authSection');
+          show('consentSection');
+          return;
+        }
+
+        setNotice('Admin registered successfully. Please login now.', 'ok');
+        mode = 'login';
+        renderAuth();
+        qs('phoneInput').value = phone;
+        return;
+      }
+
+      if(!registeredAccounts[role][phone]){
+        setNotice('You must register before login.', 'err');
+        return;
+      }
+
+      if(registeredAccounts[role][phone].password !== password){
+        setNotice('Incorrect password.', 'err');
+        return;
+      }
+
+      currentUserPhone = phone;
+      registeredAccounts[role][phone].loggedIn = true;
+
+      if(role === 'user'){
+        hide('authSection');
+        show('userDashboard');
+        initUserMap();
+        renderUserHistory();
+      } else {
+        hide('authSection');
+        show('adminDashboard');
+        initAdminMap();
+        loadAdminView();
+      }
+    }
+
+    function acceptConsent(){
+      if(currentUserPhone && registeredAccounts.user[currentUserPhone]){
+        registeredAccounts.user[currentUserPhone].consent = true;
+        registeredAccounts.user[currentUserPhone].loggedIn = true;
+      }
+      hide('consentSection');
+      show('userDashboard');
+      initUserMap();
+      renderUserHistory();
+    }
+
+    function initUserMap(){
+      if(userMap) return;
+      userMap = L.map('userMap').setView([17.4239, 78.4738], 15);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap'
+      }).addTo(userMap);
+
+      userMarker = L.marker([17.4239, 78.4738]).addTo(userMap);
+    }
+
+    function initAdminMap(){
+      if(adminMap) return;
+      adminMap = L.map('adminMap').setView([17.4435, 78.3932], 11);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; OpenStreetMap'
+      }).addTo(adminMap);
+      loadAdminView();
+    }
+
+    function getRandomSource() {
+      const sources = [
+        {name: 'GPS', weight: 0.5},
+        {name: 'LoRa', weight: 0.3},
+        {name: 'IMU', weight: 0.2}
+      ];
+      const rand = Math.random();
+      let cumulative = 0;
+      for(let source of sources) {
+        cumulative += source.weight;
+        if(rand <= cumulative) return source.name;
+      }
+      return 'GPS';
+    }
+
+    function startTracking() {
+      isTracking = !isTracking;
+      const btn = qs('statusValue').parentElement.parentElement.querySelector('button');
+
+      if(isTracking) {
+        btn.textContent = '🛑 Stop Tracking';
+        btn.style.background = 'linear-gradient(90deg, var(--danger), #ff9a9a)';
+        qs('statusValue').textContent = 'Auto-tracking active';
+        autoTrackLoop();
+      } else {
+        btn.textContent = '🔄 Start Auto-Tracking';
+        btn.style.background = 'linear-gradient(90deg, var(--primary), #37ff75)';
+        qs('statusValue').textContent = 'Idle';
+      }
+    }
+
+    let trackingInterval;
+    function autoTrackLoop() {
+      trackingInterval = setInterval(() => {
+        if(!isTracking) {
+          clearInterval(trackingInterval);
+          return;
+        }
+
+        const source = getRandomSource();
+        qs('statusValue').textContent = 'Tracking active';
+
+        if(source === 'GPS' && navigator.geolocation){
+          navigator.geolocation.getCurrentPosition(
+            pos => savePoint(pos.coords.latitude, pos.coords.longitude, source),
+            () => {
+              const fallbackSource = Math.random() > 0.5 ? 'LoRa' : 'IMU';
+              const pos = fallbackSource === 'LoRa' ? simulateLoRa() : simulateIMU();
+              savePoint(pos.lat, pos.lng, fallbackSource);
+            },
+            { enableHighAccuracy: true, timeout: 3000, maximumAge: 0 }
+          );
+        } else {
+          const pos = source === 'LoRa' ? simulateLoRa() : simulateIMU();
+          savePoint(pos.lat, pos.lng, source);
+        }
+      }, 5000); // Polling every 5 seconds
+    }
+
+    /* FIX: Fallback tracking logic was jumping all over the screen.
+      These now slightly apply a realistic variance but rely strongly on the baseline.
+    */
+    function simulateLoRa(){
+      // Smaller random jitter to simulate stationary tracking noise
+      const variance = 0.0002; 
+      return {
+        lat: lastKnown.lat + (Math.random() - 0.5) * variance,
+        lng: lastKnown.lng + (Math.random() - 0.5) * variance
+      };
+    }
+
+    function simulateIMU(){
+      // IMU has even smaller drift drift
+      const variance = 0.00005; 
+      return {
+        lat: lastKnown.lat + (Math.random() - 0.5) * variance,
+        lng: lastKnown.lng + (Math.random() - 0.5) * variance
+      };
+    }
+
+    function savePoint(lat, lng, source){
+      if (!currentUserPhone) return;
+
+      // Threshold to define if the user actually moved (ignores minor GPS/Sim noise)
+      const threshold = 0.0001; 
+      const diffLat = Math.abs(lat - lastKnown.lat);
+      const diffLng = Math.abs(lng - lastKnown.lng);
+
+      // If simulated movement is less than the noise threshold, force it to lock to the last known pin.
+      if (diffLat < threshold && diffLng < threshold) {
+        lat = lastKnown.lat;
+        lng = lastKnown.lng;
+      } else {
+        lastKnown = { lat, lng };
+      }
+
+      // Check if the current user already has this exact position logged recently to avoid clogging history
+      const lastLogged = historyStore.find(item => item.phone === currentUserPhone);
+      if (lastLogged && lastLogged.lat === lat && lastLogged.lng === lng) {
+         // Do not flood the history stack with the exact same coordinate if static
+         return; 
+      }
+
+      const signal = source === 'LoRa' ? `${Math.round(20 + Math.random() * 80)}%` : 'N/A';
+      const item = {
+        phone: currentUserPhone,
+        lat,
+        lng,
+        source,
+        time: new Date(),
+        signal
+      };
+
+      historyStore.unshift(item);
+      if(historyStore.length > 1000) historyStore = historyStore.slice(0, 1000);
+      saveHistoryToStorage();
+
+      qs('latVal').textContent = lat.toFixed(4);
+      qs('lngVal').textContent = lng.toFixed(4);
+      qs('sourceVal').textContent = 'Active';
+
+      if(userMarker){
+        userMarker.setLatLng([lat, lng]);
+        // Centering the view smoothly without zooming in and out aggressively
+        userMap.panTo([lat, lng]); 
+      }
+
+      renderUserHistory();
+      if(role !== 'user') loadAdminView();
+    }
+
+    function renderUserHistory(){
+      const box = qs('userHistory');
+      const mine = historyStore.filter(item => item.phone === currentUserPhone);
+      if(!mine.length){
+        box.innerHTML = '<div class="item"><div>No location history yet</div></div>';
+        return;
+      }
+      box.innerHTML = mine.slice(0, 20).map(item => `
+        <div class="item">
+          <div>
+            <b>${item.phone}</b>
+            <small>${item.lat.toFixed(4)}, ${item.lng.toFixed(4)}</small>
+          </div>
+          <div><small>${item.time.toLocaleString()}</small></div>
+        </div>
+      `).join('');
+    }
+
+    function trackUser(phone, lat, lng) {
+      if (lat && lng && adminMap) {
+        adminMap.setView([lat, lng], 16);
+        adminMarkers.forEach(marker => {
+          if (marker._popup && marker._popup._content.includes(phone)) {
+            marker.openPopup();
+          }
+        });
+      }
+    }
+
+    function loadAdminView(){
+      if (!adminMap) return;
+
+      const filter = qs('filterPhone') ? qs('filterPhone').value.trim() : '';
+      const uniquePhones = Array.from(new Set(historyStore.map(item => item.phone)));
+      const trackedUsers = uniquePhones.map(phone => {
+        const latest = historyStore.find(item => item.phone === phone);
+        return latest;
+      }).filter(Boolean);
+
+      const data = filter ? trackedUsers.filter(x => x.phone.includes(filter)) : trackedUsers;
+
+      const box = qs('adminHistory');
+      if(!data.length){
+        box.innerHTML = '<div class="item"><div>No data</div></div>';
+        adminMarkers.forEach(m => adminMap.removeLayer(m));
+        adminMarkers = [];
+        return;
+      }
+
+      box.innerHTML = data.map(item => `
+        <div class="item">
+          <div>
+            <div><b>${item.phone}</b></div>
+            <small>${item.lat.toFixed(4)}, ${item.lng.toFixed(4)}</small>
+          </div>
+          <div>
+            <small>${item.time.toLocaleString()}</small>
+            <button class="btn btnPrimary track-btn" onclick="trackUser('${item.phone}', ${item.lat}, ${item.lng})" title="Track on map">📍</button>
+          </div>
+        </div>
+      `).join('');
+
+      // Clear existing markers
+      adminMarkers.forEach(m => adminMap.removeLayer(m));
+      adminMarkers = [];
+
+      // Use default Leaflet blue marker for all users
+      data.forEach(item => {
+        const marker = L.marker([item.lat, item.lng])
+          .addTo(adminMap)
+          .bindPopup(`
+            <div style="min-width:200px">
+              <b>${item.phone}</b><br>
+              <small>${item.lat.toFixed(4)}, ${item.lng.toFixed(4)}</small><br>
+              <small>${item.time.toLocaleString()}</small>
+            </div>
+          `);
+        adminMarkers.push(marker);
+      });
+
+      if(adminMarkers.length){
+        const group = L.featureGroup(adminMarkers);
+        adminMap.fitBounds(group.getBounds().pad(0.2));
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      window.addEventListener('beforeunload', () => {
+        if(trackingInterval) clearInterval(trackingInterval);
+      });
+    });
+  </script>
+</body>
+</html>

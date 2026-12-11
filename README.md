@@ -20,10 +20,10 @@ The project explores the use of GPS and IMU-based tracking to support location m
 - User and location management.
 
 ## Technology Stack
-Frontend - HTML, CSS, JavaScript
-Backend - Python
-Database - MySQL
-Development Tools - VS Code 
+- Frontend - HTML, CSS, JavaScript
+- Backend - Python
+- Database - MySQL
+- Development Tools - VS Code 
 
 ## Project Structure
 Off-Grid-Tracker

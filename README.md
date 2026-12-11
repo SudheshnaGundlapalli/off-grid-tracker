@@ -26,11 +26,9 @@ Database - MySQL
 Development Tools - VS Code 
 
 ## Project Structure
-Off-Grid-Tracker/
-│
-├── index.html       # Main project file containing the application
-│
-└── README.md        # Project overview, features, and documentation
+Off-Grid-Tracker
+-index.html       # Main project file containing the application
+-README.md        # Project overview, features, and documentation
 
 ## My Contribution
 This project was developed collaboratively by a team of four members.

@@ -27,6 +27,7 @@ Development Tools - VS Code
 
 ## Project Structure
 Off-Grid-Tracker
+
 -index.html       # Main project file containing the application
 -README.md        # Project overview, features, and documentation
 

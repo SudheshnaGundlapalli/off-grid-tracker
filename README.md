@@ -1,4 +1,4 @@
-Off-Grid Tracker – Real-Time Location Tracking System
+## Off-Grid Tracker – Real-Time Location Tracking System
 
 ## About the Project
 Off-Grid Tracker is a team-developed web application designed to support location tracking and user management in low or no-network environments. The system provides separate Admin and User dashboards, secure authentication, and location history management.
